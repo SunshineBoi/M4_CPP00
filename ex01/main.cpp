@@ -6,7 +6,7 @@
 /*   By: kong <kong@student.42singapore.sg>         +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/30 15:47:02 by kong              #+#    #+#             */
-/*   Updated: 2026/07/02 12:53:32 by kong             ###   ########.fr       */
+/*   Updated: 2026/08/21 15:34:40 by kong             ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -19,7 +19,7 @@ int main(void)
 
 	while (true)
 	{
-		std::cout << "Please enter command - ADD, SEARCH, EXIT" << std::endl;
+		std::cout << "Phonebook: Please enter command - ADD, SEARCH, EXIT" << std::endl;
 		std::getline(std::cin, input);
 		if (std::cin.eof())
 			return (0);

@@ -6,13 +6,15 @@
 /*   By: kong <kong@student.42singapore.sg>         +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/07/12 17:10:07 by kong              #+#    #+#             */
-/*   Updated: 2026/07/30 23:24:26 by kong             ###   ########.fr       */
+/*   Updated: 2026/08/21 17:06:07 by kong             ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "Account.hpp"
+#include <climits>
 #include <iostream>
 #include <ctime>
+#include <stdexcept>
 
 // static member definitions
 int		Account::_nbAccounts = 0;
@@ -39,6 +41,8 @@ void	Account::displayAccountsInfos( void )
 // ctor
 Account::Account(int initial_deposit)
 {
+	if (initial_deposit < 0 || initial_deposit > INT_MAX)
+		throw std::invalid_argument("invalid deposit amount!");
 	_accountIndex = _nbAccounts;
 	_amount = initial_deposit;
 	_nbDeposits = 0;
@@ -71,9 +75,9 @@ void	Account::makeDeposit( int deposit )
 	// [19920104_091532] index:0;p_amount:42;deposit:5;amount:47;nb_deposits:1
 	int	p_amount = _amount;
 
-	// ! need to check if amount is proper integer?
+	// ! what if the amount is more than integer ?
 	_displayTimestamp();
-	if (deposit <= 0)
+	if (deposit <= 0 || deposit > INT_MAX - _totalAmount)
 	{
 		// fail: [19920104_091532] index:0;p_amount:47;withdrawal:refused
 		std::cout 

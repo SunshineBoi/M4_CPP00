@@ -6,7 +6,7 @@
 /*   By: kong <kong@student.42singapore.sg>         +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/07/02 11:59:58 by kong              #+#    #+#             */
-/*   Updated: 2026/08/21 11:31:13 by kong             ###   ########.fr       */
+/*   Updated: 2026/08/21 15:34:17 by kong             ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -21,7 +21,7 @@ bool	PhoneBook::isValidPhone(const std::string &str) const
 		// casting to unsigned char forces zero-extension, so 0xFF becomes 255.
 		if (!std::isdigit(static_cast<unsigned char>(str[i])))
 		{
-			std::cout << "Invalid phone number! Please try again." << std::endl;
+			std::cout << "Phonebook: Invalid phone number! Please try again." << std::endl;
 			return false;
 		}
 	}
@@ -49,7 +49,7 @@ bool	PhoneBook::isValidId(const std::string &str, int *pos) const
 		nok_flag = 1;
 	if (nok_flag)
 	{
-		std::cout << "Please enter numbers between 1 and " << limit << std::endl;
+		std::cout << "Phonebook: Please enter numbers between 1 and " << limit << std::endl;
 		return (false);
 	}
 	*pos = contact_pos;
@@ -88,35 +88,35 @@ void	PhoneBook::addContact()
 	std::string input;
 
 	do {
-		std::cout << "Please enter First Name: ";
+		std::cout << "Phonebook: Please enter First Name: ";
 		std::getline(std::cin, input);
 		if (std::cin.eof())
 			return ;
 	} while (input.empty());
 	contact.setFirstName(input);
 	do {
-		std::cout << "Please enter Last Name: ";
+		std::cout << "Phonebook: Please enter Last Name: ";
 		std::getline(std::cin, input);
 		if (std::cin.eof())
 			return ;
 	} while (input.empty());
 	contact.setLastName(input);
 	do {
-		std::cout << "Please enter Nickname: ";
+		std::cout << "Phonebook: Please enter Nickname: ";
 		std::getline(std::cin, input);
 		if (std::cin.eof())
 			return ;
 	} while (input.empty());
 	contact.setNickname(input);
 	do {
-		std::cout << "Please enter darkest secret: ";
+		std::cout << "Phonebook: Please enter darkest secret: ";
 		std::getline(std::cin, input);
 		if (std::cin.eof())
 			return ;
 	} while (input.empty());
 	contact.setSecret(input);
 	do {
-		std::cout << "Please enter Phone Number: ";
+		std::cout << "Phonebook: Please enter Phone Number: ";
 		std::getline(std::cin, input);
 		if (std::cin.eof())
 			return ;
@@ -177,11 +177,16 @@ void	PhoneBook::searchContact()
 	std::string	input_contact_pos;
 	int			contact_pos;
 
+	if (_contact_counts == 0)
+	{
+		std::cout << "Phonebook: Phonebook is empty, nothing to be displayed.." << std::endl;
+		return ;
+	}
 	// print contacts table
 	printAllContacts();
 	do {
 		// prompt for contact id
-		std::cout << "Please enter contact index: ";
+		std::cout << "Phonebook: Please enter contact index: ";
 		std::getline(std::cin, input_contact_pos);
 		if (std::cin.eof())
 			return ;
