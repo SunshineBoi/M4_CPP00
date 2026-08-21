@@ -6,7 +6,7 @@
 /*   By: kong <kong@student.42singapore.sg>         +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/30 15:46:50 by kong              #+#    #+#             */
-/*   Updated: 2026/06/30 15:46:51 by kong             ###   ########.fr       */
+/*   Updated: 2026/08/21 10:20:46 by kong             ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -26,6 +26,7 @@ int main(int ac, char **av)
 		std::string str = av[i];
 		for (size_t j = 0; j < str.length(); j++)
 		{
+			// explicit conversion from int to char. Better one would be to unsigned char first.
 			std::cout << static_cast<char>(std::toupper(str[j]));
 		}
 	}

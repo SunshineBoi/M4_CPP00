@@ -6,7 +6,7 @@
 /*   By: kong <kong@student.42singapore.sg>         +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/07/02 11:59:58 by kong              #+#    #+#             */
-/*   Updated: 2026/07/02 14:39:12 by kong             ###   ########.fr       */
+/*   Updated: 2026/08/21 11:31:13 by kong             ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -16,7 +16,9 @@ bool	PhoneBook::isValidPhone(const std::string &str) const
 {
 	for (size_t i = 0; i < str.length(); i++)
 	{
-		// isdigit checks for unsigned char, undefined behavior for negatives
+		// str[i] is of type char, its high bit represent -1 instead of 255.
+		// this causes isdigit to throw UB.
+		// casting to unsigned char forces zero-extension, so 0xFF becomes 255.
 		if (!std::isdigit(static_cast<unsigned char>(str[i])))
 		{
 			std::cout << "Invalid phone number! Please try again." << std::endl;
@@ -31,17 +33,18 @@ bool	PhoneBook::isValidId(const std::string &str, int *pos) const
 	int		limit;
 	int		contact_pos;
 	char	*endptr;
-	long	strval;
+	long	val_long;
 	int		nok_flag = 0;
 
 	limit = _contact_counts < 8 ? _contact_counts : 8;
 	errno = 0;
-	strval = std::strtol(str.c_str(), &endptr, 10);
-	if (*endptr != '\0')  // if full string is digit
+	// str.c_str() returns char*
+	val_long = std::strtol(str.c_str(), &endptr, 10);
+	if (*endptr != '\0')  // check if full string is digit
 		nok_flag = 1;
-	if (errno == ERANGE || strval > INT_MAX || strval < INT_MIN) // check errno and range
+	if (errno == ERANGE || val_long > INT_MAX || val_long < INT_MIN) // check errno and range
 		nok_flag = 1;
-	contact_pos = static_cast<int>(strval); // explicit narrowing conversion
+	contact_pos = static_cast<int>(val_long); // explicit narrowing conversion
 	if (contact_pos < 1 || contact_pos > limit)
 		nok_flag = 1;
 	if (nok_flag)

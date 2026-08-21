@@ -6,7 +6,7 @@
 /*   By: kong <kong@student.42singapore.sg>         +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/07/02 10:59:34 by kong              #+#    #+#             */
-/*   Updated: 2026/07/02 14:59:20 by kong             ###   ########.fr       */
+/*   Updated: 2026/08/21 10:28:54 by kong             ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -24,9 +24,9 @@ class Contact
 		// default constructor
 		Contact();
 		// copy ctor
-		Contact(const Contact &other);
+		Contact(const Contact& other);
 		// copy assignment
-		Contact &operator=(const Contact &other);
+		Contact& operator=(const Contact& other);
 		// destructor
 		~Contact();
 
@@ -35,7 +35,7 @@ class Contact
 		void		setNickname(const std::string &nname);
 		void		setSecret(const std::string &secret);
 		void		setPhoneNbr(const std::string &phone_nbr);
-		// getter dont pass internal references
+		// getter dont pass modifiable internal references
 		const std::string	&getFirstName() const;
 		const std::string	&getLastName() const;
 		const std::string	&getNickname() const;

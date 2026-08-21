@@ -9,6 +9,7 @@ class Box {
 		// 1. default constructor
 		Box() {
 			_data = new int(0);
+			// * :: is called scope resolution operator
 			std::cout << "Box born\n";
 		}
 
