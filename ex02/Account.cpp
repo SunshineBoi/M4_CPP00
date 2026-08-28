@@ -6,7 +6,7 @@
 /*   By: kong <kong@student.42singapore.sg>         +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/07/12 17:10:07 by kong              #+#    #+#             */
-/*   Updated: 2026/08/21 17:06:07 by kong             ###   ########.fr       */
+/*   Updated: 2026/08/28 12:14:04 by kong             ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -75,7 +75,6 @@ void	Account::makeDeposit( int deposit )
 	// [19920104_091532] index:0;p_amount:42;deposit:5;amount:47;nb_deposits:1
 	int	p_amount = _amount;
 
-	// ! what if the amount is more than integer ?
 	_displayTimestamp();
 	if (deposit <= 0 || deposit > INT_MAX - _totalAmount)
 	{
@@ -105,7 +104,6 @@ bool	Account::makeWithdrawal( int withdrawal )
 	int	p_amount = _amount;
 
 	_displayTimestamp();
-	// ! need to check if amount is proper integer?
 	if (withdrawal <= 0 || withdrawal > checkAmount())
 	{
 		// fail: [19920104_091532] index:0;p_amount:47;withdrawal:refused

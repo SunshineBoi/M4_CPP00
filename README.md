@@ -1,7 +1,5 @@
 *This project has been created as part of the 42 curriculum by kong.*
 
-# CPP Module 00
-
 ## Description
 
 CPP Module 00 is the first C++ module of the 42 common core. It introduces
@@ -10,15 +8,11 @@ member functions, access control, the Orthodox Canonical Form, `std::string`,
 and iostream-based I/O — all under strict `-Wall -Wextra -Werror -std=c++98`
 compilation.
 
-The module is split into three independent exercises:
-
-- **ex00 — Megaphone**: a command-line program that uppercases and echoes
-  its arguments.
-- **ex01 — PhoneBook**: a contact book class holding up to 8 contacts, with
-  input validation and a small interactive CLI (`ADD` / `SEARCH` / `EXIT`).
-- **ex02 — Account**: a bank-account class exercising static members and
-  class-wide counters, implemented against a fixed interface and checked
-  against a reference log of expected output.
+| Exercise | Program | What it exercises |
+|---|---|---|
+| **ex00 — Megaphone** | `./megaphone` | Command-line arg handling, `<cctype>`, `operator<<` overload resolution |
+| **ex01 — PhoneBook** | `./phonebook` | A contact-book class holding up to 8 contacts, input validation, small interactive CLI (`ADD`/`SEARCH`/`EXIT`) |
+| **ex02 — Account** | `./account` | A bank-account class with `static` members/class-wide counters, checked against a reference output log |
 
 ## Instructions
 
@@ -27,7 +21,7 @@ Each exercise lives in its own directory with its own `Makefile`.
 ```sh
 cd ex00 && make   # -> ./megaphone
 cd ex01 && make   # -> ./phonebook
-cd ex02 && make   # -> ./account  (once implemented)
+cd ex02 && make   # -> ./account
 ```
 
 Standard targets are available in every Makefile: `make`, `make clean`,
@@ -67,139 +61,277 @@ to match `resource/19920104_091532.log` line for line.
 
 ## Technical
 
-Concepts and design decisions practiced across the three exercises.
+Concept reference, organized per exercise. Each entry stands on its own —
+term, then explanation — with a table or a code example (pulled from a real
+bug or question hit while building this module) wherever that reads better
+than dense inline code.
 
-### Orthodox Canonical Form
+### Shared across all three exercises
 
-Every class (`Contact`, `PhoneBook`, and `Account`) implements the four
-canonical member functions: default constructor, copy constructor, copy
-assignment operator, and destructor. Even when a class holds no raw
-pointers (so the compiler-generated versions would technically work), the
-42 C++ modules require them to be declared and defined explicitly — this
-makes ownership and copy semantics an explicit, auditable part of the
-class's interface rather than an implicit compiler detail.
+- **Orthodox Canonical Form (OCF)** — the four member functions every 42
+  C++ class is required to declare explicitly, regardless of whether the
+  compiler-generated versions would already do the right thing. Making them
+  explicit turns ownership/copy semantics into an auditable part of the
+  class's public interface instead of an implicit compiler detail.
 
-### Encapsulation and const-correctness
+  | Member | Signature | Called when |
+  |---|---|---|
+  | Default constructor | `Account();` | `Account a;` |
+  | Copy constructor | `Account(const Account &other);` | `Account a2(a1);` or `Account a2 = a1;` |
+  | Copy assignment operator | `Account &operator=(const Account &other);` | `a2 = a1;` (both already exist) |
+  | Destructor | `~Account();` | object leaves scope, or `delete` on a heap instance |
 
-- All member data is `private`; access goes through named setters/getters
-  only (`Contact::setFirstName`, `getFirstName`, ...).
-- Getters return `const std::string &` rather than `std::string` — avoids
-  an unnecessary copy on every call while `const` prevents the caller from
-  mutating the object's internal state through the reference.
-- Member functions that don't mutate state (`getFirstName`, `printContact`,
-  `isValidPhone`, ...) are marked `const`, so they can be called on
-  `const Contact &`/`const PhoneBook &` and the compiler enforces that they
-  really don't modify the object.
+  `Contact`, `PhoneBook`, and `Account` all implement this even though none
+  of them holds a raw pointer that would strictly *require* a hand-written
+  version.
 
-### Header hygiene
+- **Header hygiene** — every header uses `#ifndef` / `#define` / `#endif`
+  include guards to survive being `#include`d from multiple translation
+  units. Shared standard-library includes (`<iostream>`, `<iomanip>`,
+  `<string>`, `<cstdlib>`, `<climits>`, `<cerrno>`) are centralized in
+  `ex01/phonebook.h` rather than repeated per-file, and interface (`.hpp`)
+  / implementation (`.cpp`) are split per class so each translation unit
+  compiles independently and only what's declared in the header is visible
+  elsewhere.
 
-- Every header uses `#ifndef` / `#define` / `#endif` include guards to
-  survive being `#include`d from multiple translation units.
-- Shared standard-library includes (`<iostream>`, `<iomanip>`, `<string>`,
-  `<cstdlib>`, `<climits>`, `<cerrno>`) are centralized in
-  `my_old_phonebook.h` rather than repeated per-file.
-- Interface (`.hpp`) and implementation (`.cpp`) are split per class
-  (`Contact`, `PhoneBook`) so each translation unit compiles independently
-  and only what's declared in the header is visible to other files.
+- **Build system** — every Makefile compiles with
+  `-Wall -Wextra -Werror -std=c++98 -g`, so any warning is a hard build
+  failure. This isn't just strictness for its own sake — it caught real
+  bugs during development, e.g. a `bool`-returning function missing a
+  `return` on one code path. Object files are generated per source file
+  under `build/`, and `clean` / `fclean` / `re` follow the standard 42
+  Makefile convention.
 
-### Namespaces vs headers
+- **`static_cast`** — the only cast used anywhere in this module, for two
+  kinds of conversion:
 
-`#include` and `namespace` are independent mechanisms that happen to be used together constantly.
+  ```cpp
+  // char -> unsigned char, before std::isdigit (see ex01 below)
+  std::isdigit(static_cast<unsigned char>(str[i]));
 
-- `#include <iostream>` is a **preprocessor text-paste**: before compilation starts, the preprocessor literally copies the contents of that file into the current translation unit. It answers "what declarations does the compiler know about?"
-- A `namespace` is a **name-scoping label**: it groups identifiers under a prefix so they don't collide with identically-named things elsewhere. `namespace std { ... }` wraps the entire C++ standard library.
+  // long -> int, after the value has already been range-checked
+  int contact_pos = static_cast<int>(strval);
+  ```
 
-The connection: the file that gets pasted in by `#include` happens to declare its names inside `namespace std { }`, so those names are only reachable as `std::cout`, `std::string`, etc. The `#include` brought the content in; the `namespace` dictates what the names must be called once it's there.
+  | Cast | Purpose | Needed in this module? |
+  |---|---|---|
+  | `static_cast` | well-defined conversions between related types | Yes — every conversion above |
+  | `const_cast` | add/remove `const`/`volatile` | No — nothing here needs to strip `const` |
+  | `dynamic_cast` | safe downcast through a polymorphic hierarchy | No — no inheritance/virtuals in this module |
+  | `reinterpret_cast` | reinterpret unrelated types' bit pattern | No — never needed |
 
-C++-ified C headers (`<cctype>`, `<cstdlib>`, `<cstdio>`, ...) are the canonical case: the standard requires their declarations to live in `namespace std`, so `std::toupper` is guaranteed. A bare `toupper(...)` may also compile — most implementations dump a copy into the global namespace for backward-compatibility — but that's non-portable and not guaranteed. Always use `std::`.
+  Reaching for anything past `static_cast` in code shaped like this is a
+  signal something else is wrong.
 
-### `std::toupper`, `operator<<` overloads, and type-driven dispatch
+### ex00 — Megaphone
 
-A subtle bug in `ex00/megaphone.cpp` illustrates how C++ selects function overloads based on type. `std::toupper` (from `<cctype>`) is declared as `int toupper(int ch)` — an inheritance from C where the return type accommodates `EOF` (-1) alongside the full 0–255 character range. Writing:
+- **Type-driven overload resolution** — `std::ostream` (`std::cout`)
+  overloads `operator<<` once per type, and the compiler picks the overload
+  matching the *static type* of the expression, not what the value "looks
+  like" conceptually.
 
-```cpp
-std::cout << std::toupper(str[j]);   // prints a number, not a character
-```
+  `std::toupper` (from `<cctype>`) is declared `int toupper(int ch)` — a
+  carryover from C, where the return type has to also fit `EOF` (`-1`)
+  alongside the 0–255 character range. So this compiles but prints the
+  wrong thing:
 
-sends an `int` to `operator<<`. `std::ostream` has separate overloads for every type:
+  ```cpp
+  std::cout << std::toupper(str[j]);   // sends an int -> prints "65", not 'A'
+  ```
 
-```cpp
-ostream& operator<<(ostream&, int);    // prints the numeric value: 65
-ostream& operator<<(ostream&, char);   // prints the character:      A
-```
+  | Overload | Selected when argument is | Output for `'a'` |
+  |---|---|---|
+  | `operator<<(ostream&, int)` | `int` | `65` |
+  | `operator<<(ostream&, char)` | `char` | `A` |
 
-The compiler picks the `int` overload because that's exactly what `toupper` returns, so `'A'` prints as `65`. Casting back to `char` forces selection of the `char` overload:
+  Forcing the argument back to `char` selects the right overload:
 
-```cpp
-std::cout << static_cast<char>(std::toupper(str[j]));   // prints A
-```
+  ```cpp
+  std::cout << static_cast<char>(std::toupper(str[j]));   // prints 'A'
+  ```
 
-The same type-dispatch principle explains the `unsigned char` cast before `std::isdigit`: on platforms where `char` is signed, non-ASCII characters produce negative values, which are undefined behavior for the `isdigit(int)` interface (valid inputs are 0–255 plus `EOF = -1`). `static_cast<unsigned char>` reinterprets the bit pattern into the 0–255 range before implicit promotion to `int` occurs.
+- **`unsigned char` before `std::isdigit`/`std::toupper`** — on platforms
+  where `char` is signed, a character outside plain ASCII produces a
+  negative value. `std::isdigit(int)` (and `std::toupper`) only have
+  defined behavior for inputs in `0–255` or `EOF` (`-1`) — passing a
+  negative `char` value directly is undefined behavior, not just "wrong but
+  harmless." `static_cast<unsigned char>` reinterprets the bit pattern into
+  `0–255` *before* the implicit promotion to `int` happens:
 
-### Safe string-to-integer conversion
+  ```cpp
+  if (!std::isdigit(static_cast<unsigned char>(str[i])))
+  ```
 
-Validating the contact index typed into `PhoneBook::searchContact` surfaced
-a chain of C string-conversion pitfalls:
+### ex01 — PhoneBook
 
-- `std::atoi` has **no error signalling**: invalid input (`"abc"`) and
-  valid input (`"0"`) both return `0`, and its behavior on numeric overflow
-  is **undefined**, not just wrong.
-- `std::strtol` fixes both problems: it takes an `endptr` out-parameter to
-  detect trailing garbage/empty strings, and sets `errno = ERANGE` on
-  overflow instead of invoking undefined behavior — the standard C++98 way
-  to parse an integer safely (later formalized as `std::stoi`/
-  `std::from_chars` in C++11/17).
-- `errno` must be reset to `0` immediately before the `strtol` call, since
-  the C library only *sets* `errno` on failure and never clears it on
-  success — a stale `ERANGE` from a previous call can otherwise cause a
-  false rejection.
-- After validating the parsed `long` fits the target range, the narrowing
-  `static_cast<int>` documents that the shrink from `long` to `int` is
-  intentional rather than an implicit, silently-narrowing conversion.
+- **Encapsulation and const-correctness** — all member data is `private`;
+  access goes only through named setters/getters (`Contact::setFirstName`,
+  `getFirstName`, ...).
+  - Getters return `const std::string &` rather than `std::string` — avoids
+    an unnecessary copy on every call, while `const` blocks the caller from
+    mutating internal state through the returned reference.
+  - Member functions that don't mutate state (`getFirstName`,
+    `printContact`, `isValidPhone`, ...) are marked `const`, so they're
+    callable on a `const Contact &`/`const PhoneBook &`, and the compiler
+    enforces that they really don't modify the object.
 
-### Input validation loops
+- **Namespaces vs `#include`** — two independent mechanisms that happen to
+  be used together constantly, and easy to conflate.
+  - `#include <iostream>` is a **preprocessor text-paste**: before
+    compilation starts, the file's contents are literally copied into the
+    current translation unit. It answers "what declarations does the
+    compiler know about?"
+  - `namespace std { ... }` is a **name-scoping label**: it groups
+    identifiers under a prefix so they don't collide with identically-named
+    things elsewhere.
+  - The connection: the file `#include` pastes in happens to declare its
+    names inside `namespace std { }`, so those names are only reachable as
+    `std::cout`, `std::string`, etc. `#include` brings the content in;
+    `namespace` dictates what the names must be called once it's there.
+  - C++-ified C headers (`<cctype>`, `<cstdlib>`, `<cstdio>`, ...) are the
+    canonical trap: the standard requires their declarations to live in
+    `namespace std`, so `std::toupper` is guaranteed. A bare `toupper(...)`
+    may also compile — most implementations dump a copy into the global
+    namespace for backward compatibility — but that's non-portable. Always
+    use `std::`.
 
-Every prompt in `PhoneBook::addContact` and `searchContact` follows the
-same `do { ... } while (condition)` shape: read a line with
-`std::getline`, bail out cleanly on `std::cin.eof()` (so piping EOF or
-Ctrl-D doesn't loop forever), and re-prompt while the input is empty or
-fails validation (`isValidPhone`, `isValidId`).
+- **Safe string-to-integer conversion** — validating the contact index
+  typed into `PhoneBook::searchContact` surfaced a chain of C
+  string-conversion pitfalls.
 
-### Fixed-capacity ring buffer
+  | | `std::atoi` | `std::strtol` |
+  |---|---|---|
+  | Invalid input (`"abc"`) | returns `0` — indistinguishable from valid `"0"` | detectable via the `endptr` out-parameter |
+  | Numeric overflow | **undefined behavior** | sets `errno = ERANGE`, returns `LONG_MAX`/`LONG_MIN` |
+  | Safe for untrusted input in C++98? | No | Yes |
 
-`PhoneBook` stores contacts in a fixed `Contact _contacts[8]` array and
-writes new entries at `_contact_counts % 8`, so the 9th contact silently
-overwrites the 1st — a minimal ring buffer, and the reason `printAllContacts`
-and `isValidId` both cap their upper bound at
-`min(_contact_counts, 8)` rather than trusting `_contact_counts` directly.
+  ```cpp
+  errno = 0;                               // must reset: errno is only ever *set* on failure, never cleared on success
+  strval = std::strtol(str.c_str(), &endptr, 10);
+  if (*endptr != '\0')                     // trailing garbage / not a full numeric string
+      nok_flag = 1;
+  if (errno == ERANGE || strval > INT_MAX || strval < INT_MIN)
+      nok_flag = 1;
+  contact_pos = static_cast<int>(strval);  // narrowing is intentional, hence the explicit cast
+  ```
 
-### Static members and class-wide state (ex02)
+  (Later formalized as `std::stoi` / `std::from_chars` in C++11/17 — not
+  available under `-std=c++98`.)
 
-`Account` tracks per-instance state (`_amount`, `_nbDeposits`, ...)
-alongside `static` class-wide counters (`_nbAccounts`, `_totalAmount`,
-`_totalNbDeposits`, `_totalNbWithdrawals`) shared by every instance and
-updated from instance methods (`makeDeposit`, `makeWithdrawal`) — a first
-exposure to `static` data members/member functions and to the difference
-between per-object and per-class state.
+- **Input validation loops** — every prompt in `PhoneBook::addContact` and
+  `searchContact` follows the same shape: read a line with `std::getline`,
+  bail out cleanly on `std::cin.eof()` (so piping EOF or Ctrl-D doesn't
+  spin forever), and re-prompt while the input is empty or fails
+  validation.
 
-### Casts
+  ```cpp
+  do {
+      std::cout << "Please enter First Name: ";
+      std::getline(std::cin, input);
+      if (std::cin.eof())
+          return ;
+  } while (input.empty());
+  ```
 
-`static_cast` is used for every conversion in this module (`char` →
-`unsigned char` before `std::isdigit`, `long` → `int` after range-checking).
-`const_cast`, `dynamic_cast`, and `reinterpret_cast` were deliberately not
-needed: nothing here requires stripping `const`, downcasting through a
-polymorphic hierarchy, or reinterpreting unrelated types — a useful signal
-that reaching for anything past `static_cast` in this kind of code would be
-a red flag.
+- **Fixed-capacity ring buffer** — `PhoneBook` stores contacts in a fixed
+  `Contact _contacts[8]` array and writes new entries at
+  `_contact_counts % 8`, so a 9th contact silently overwrites the 1st. This
+  is why `printAllContacts` and `isValidId` both cap their upper bound at
+  `min(_contact_counts, 8)` instead of trusting `_contact_counts` directly
+  — `_contact_counts` keeps counting past 8, but the array never holds more
+  than 8 live entries.
 
-### Build system
+- **Default-initialization of class-type array members** — a member left
+  out of the constructor's initializer list isn't left as garbage *if* it's
+  a class type: the compiler default-constructs it automatically before the
+  constructor body runs. This is why `PhoneBook`'s default constructor
+  works correctly despite never mentioning `_contacts`:
 
-Each exercise's Makefile compiles with `-Wall -Wextra -Werror -std=c++98
--g`, so any warning is a hard build failure — including the ones that
-caught real bugs during development, such as a `bool`-returning function
-missing a `return` on one path. Object files are generated per source file
-under `build/`, and `clean` / `fclean` / `re` follow the standard 42
-Makefile convention.
+  ```cpp
+  PhoneBook::PhoneBook() : _contact_counts(0) {}
+  // equivalent to:
+  //   - all 8 elements of _contacts already got Contact::Contact() called
+  //   - _contact_counts(0) sets the int explicitly
+  ```
+
+  This only applies to class types. `_contact_counts` is a plain `int` — a
+  built-in type — and built-ins are *not* auto-initialized; omitting it
+  from the list would leave it holding indeterminate garbage. That
+  asymmetry is exactly why `_contact_counts` has to appear in the list
+  while `_contacts` doesn't.
+
+  One consequence: `PhoneBook`'s copy constructor can't init `_contacts`
+  directly from `other._contacts` in the initializer list — C-style arrays
+  have no copy constructor of their own, so that syntax isn't legal. It has
+  to default-construct all 8 elements first, then overwrite them with
+  `operator=` in the body:
+
+  ```cpp
+  PhoneBook::PhoneBook(const PhoneBook &other)
+  {
+      for (int i = 0; i < 8; i++)
+          _contacts[i] = other._contacts[i];   // construct-then-assign, not construct-as-copy
+      _contact_counts = other._contact_counts;
+  }
+  ```
+
+- **Shallow copy vs. deep copy** — `Contact` and `PhoneBook` never need to
+  think about this distinction, because every member they hold is a
+  `std::string` (or an array of objects themselves made of `std::string`s),
+  and `std::string` already implements a correct deep-copy constructor
+  internally. The distinction only becomes visible once a class owns a
+  resource through a **raw pointer** — demonstrated separately in
+  `resource/ocf.cpp`'s `Box` class:
+
+  | | Shallow copy | Deep copy |
+  |---|---|---|
+  | What gets copied | the pointer **value** (an address) | the pointed-to **data** (freshly allocated) |
+  | Two objects after copying | share one buffer | each own an independent buffer |
+  | Mutating one afterwards | affects both | affects only the one mutated |
+  | On destruction | both destructors `delete` the *same* address — double free | each destructor frees its own memory — safe |
+
+  ```cpp
+  // Box::_data is int*
+  Box(const Box &other) {
+      _data = new int(*other._data);   // DEEP copy: new storage, value copied in
+  }
+  // a shallow version would instead do: _data = other._data;
+  // -- both Box objects now point at the same int, and ~Box() double-frees it
+  ```
+
+  Also worth noting from that same file: `Box b2(b1)` doesn't allocate a
+  `Box` and then copy into it — storage for `b2` is already carved out the
+  moment that line runs, so the copy constructor's job is only to turn
+  *that* storage into a valid instance. And `operator=`'s `this != &other`
+  check compares **object identity** (memory addresses), not the objects'
+  contents.
+
+### ex02 — Account
+
+- **Static members and class-wide state** — `Account` tracks per-instance
+  state (`_amount`, `_nbDeposits`, `_nbWithdrawals`) alongside `static`
+  data members shared by *every* instance of the class (`_nbAccounts`,
+  `_totalAmount`, `_totalNbDeposits`, `_totalNbWithdrawals`), updated from
+  ordinary instance methods.
+
+  | | Per-instance member (`_amount`) | `static` member (`_totalAmount`) |
+  |---|---|---|
+  | Storage | one copy per `Account` object | exactly one copy, shared across all objects |
+  | Defined | inside the class body only (declaration) | also needs an out-of-class definition in the `.cpp` |
+  | Accessed via | `this->_amount` implicitly | `Account::_totalAmount`, or unqualified from any member function |
+
+  ```cpp
+  // Account.hpp: declaration only
+  static int _nbAccounts;
+
+  // Account.cpp: the actual storage — required exactly once, or it's a link error
+  int Account::_nbAccounts = 0;
+  ```
+
+  `static` **member functions** (`getNbAccounts`, `displayAccountsInfos`)
+  follow the same idea: callable without an instance
+  (`Account::getNbAccounts()`) because they only ever touch `static` data,
+  never `this`.
 
 ## Resources
 
@@ -210,6 +342,7 @@ Makefile convention.
   the language standard this module targets.
 - Orthodox Canonical Form — the default constructor / copy constructor /
   copy assignment operator / destructor pattern required by the 42 C++
-  modules, as illustrated in `resource/ocf.cpp`.
+  modules, and the shallow-vs-deep-copy distinction it exists to make
+  explicit, as illustrated in `resource/ocf.cpp`.
 - `man strtol`, `man atoi` — used to reason about safe string-to-integer
   conversion and integer-overflow handling.

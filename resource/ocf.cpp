@@ -27,6 +27,9 @@ class Box {
 
 		// 2. copy constructor. called when: Box b2(b1); OR Box b2 = b1;
 		// note: without taking as ref, i.e. pass by value - it will goes into infinite loop trying to copy itself
+		// also, the new instance's memory location is carved at the moment `Box b2(b1)` for b2.
+			// Hence, this copy ctor merely runs on the storage to turn it into a valid class instance.
+			// similarly, if we copy with `Box new_box = new Box(old_box)`, this ctor is ran from the heap
 		Box(const Box &other) {
 			// note, we dereferencing ._data field, not the Box-typed.
 			_data = new int(*other._data);  // DEEP copy to a new memory
@@ -35,6 +38,8 @@ class Box {
 
 		// 3. Copy assignment. called when: b2 = b1; (b2 already exists)
 		Box &operator=(const Box &other) {
+			// rmb that we are not comparing the content (box instance), but
+			// comparing the memory address
 			if (this != &other) {
 				delete _data;
 				_data = new int(*other._data);
